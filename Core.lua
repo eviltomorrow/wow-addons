@@ -1,5 +1,7 @@
 local _, ns = ...
 
+ns.VERSION = "1.1.1"
+
 local function MergeDefaults(defaults, target)
     for k, v in pairs(defaults) do
         if target[k] == nil then
@@ -129,4 +131,41 @@ init:SetScript("OnEvent", function(_, _, addonName)
     ns.db = AntiHarmonyDB
     MergeDefaults(ns.defaults.char, ns.db)
     ns.ApplyEnabledToggles()
+end)
+
+-- 诊断输出：确认插件已加载、接口是否存在、当前开关与商人状态
+function ns.PrintDebug()
+    local function yesno(v)
+        return v and "开" or "关"
+    end
+
+    local sellAll = C_MerchantFrame and C_MerchantFrame.SellAllJunkItems
+    ns.Print(string.format("v%s｜卖灰接口：%s｜自动卖灰：%s｜自动修理：%s",
+        ns.VERSION,
+        sellAll and "存在" or "|cffff5555缺失|r",
+        yesno(ns.db and ns.db.autoSell),
+        yesno(ns.db and ns.db.autoRepair)))
+
+    local junk = "?"
+    if C_MerchantFrame and C_MerchantFrame.GetNumJunkItems then
+        local ok, count = pcall(C_MerchantFrame.GetNumJunkItems)
+        junk = ok and tostring(count) or "读取失败"
+    end
+
+    local enabled = "?"
+    if C_MerchantFrame and C_MerchantFrame.IsSellAllJunkEnabled then
+        local ok, value = pcall(C_MerchantFrame.IsSellAllJunkEnabled)
+        enabled = ok and tostring(value) or "读取失败"
+    end
+
+    local open = MerchantFrame ~= nil and MerchantFrame:IsShown()
+    ns.Print(string.format("商人界面：%s｜灰色物品：%s 件｜IsSellAllJunkEnabled：%s",
+        open and "|cff00ff00已打开|r" or "未打开", junk, enabled))
+end
+
+local login = CreateFrame("Frame")
+login:RegisterEvent("PLAYER_LOGIN")
+login:SetScript("OnEvent", function()
+    login:UnregisterEvent("PLAYER_LOGIN")
+    ns.Print(string.format("v%s 已加载，/ah help 查看命令，/ah debug 查看卖灰诊断", ns.VERSION))
 end)

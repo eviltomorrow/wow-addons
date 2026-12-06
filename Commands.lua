@@ -22,7 +22,7 @@ end
 
 local COMMANDS = {
     help = function()
-        ns.Print("/ah help 帮助 /ah panel 设置面板 /ah check 反和谐检测 /ah tune CVar优化 /ah reset 恢复默认")
+        ns.Print("/ah help 帮助 /ah panel 设置面板 /ah check 反和谐检测 /ah debug 卖灰诊断 /ah tune CVar优化 /ah reset 恢复默认")
         ns.Print("/ah repair|sell|spellqueue|harmony|combat on|off 开关对应功能（不写 on|off 则切换）")
         ns.Print("/ah repair now 立即修理 | /ah sell now 立即出售灰色物品 | /ah fps 开关 FPS/耐久面板")
         ns.Print("/ah ring 开关耐久光环 | /ah boost [1-3|on|off] 帧数优化档位")
@@ -34,6 +34,9 @@ local COMMANDS = {
     end,
     check = function()
         ns.PrintHarmonyStatus()
+    end,
+    debug = function()
+        ns.PrintDebug()
     end,
     tune = function()
         local failed = ns.ApplyTune()

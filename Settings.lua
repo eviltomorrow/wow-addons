@@ -37,22 +37,52 @@ end
 local function NewCheck(desc, key)
     local text = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
     text:SetPoint("TOPLEFT", panel, "TOPLEFT", 16, -y)
-    text:SetPoint("RIGHT", panel, "RIGHT", -46, 0)
+    text:SetPoint("RIGHT", panel, "RIGHT", -50, 0)
     text:SetJustifyH("LEFT")
     text:SetText(desc)
 
     local check = CreateFrame("CheckButton", nil, panel, "InterfaceOptionsCheckButtonTemplate")
-    check:SetSize(24, 24)
-    check:SetPoint("RIGHT", panel, "RIGHT", -16, 0)
-    check:SetPoint("TOP", text, "TOP", 0, 0)
+    check:SetSize(26, 26)
+    check:SetPoint("RIGHT", panel, "RIGHT", -14, 0)
+    check:SetPoint("TOP", text, "TOP", 0, 2)
     check:SetChecked(ns.db[key])
     check:SetScript("OnClick", function(self)
         ns.SetToggle(key, self:GetChecked())
     end)
+
+    -- 整行可点：点文字也能切换（很多人不会去点最右边那个小方框）
+    local row = CreateFrame("Button", nil, panel)
+    row:SetPoint("TOPLEFT", text, "TOPLEFT", -6, 6)
+    row:SetPoint("BOTTOMRIGHT", check, "BOTTOMRIGHT", 6, -6)
+    row:SetScript("OnClick", function()
+        local value = not check:GetChecked()
+        check:SetChecked(value)
+        ns.SetToggle(key, value)
+    end)
+
     widgets.checks[key] = check
 
-    y = NextY(23)
+    y = NextY(24)
     return check
+end
+
+-- 文字 + 右侧按钮的一行（“立即出售 / 立即修理”这类手动操作）
+local function NewActionRow(desc, buttonText, onClick)
+    local text = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
+    text:SetPoint("TOPLEFT", panel, "TOPLEFT", 16, -y)
+    text:SetPoint("RIGHT", panel, "RIGHT", -140, 0)
+    text:SetJustifyH("LEFT")
+    text:SetText(desc)
+
+    local btn = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
+    btn:SetSize(118, 22)
+    btn:SetText(buttonText)
+    btn:SetPoint("RIGHT", panel, "RIGHT", -16, 0)
+    btn:SetPoint("TOP", text, "TOP", 0, 2)
+    btn:SetScript("OnClick", onClick)
+
+    y = NextY(28)
+    return btn
 end
 
 local function NewButton(text, onClick)
@@ -116,7 +146,13 @@ local function BuildPanel()
     NewSection("基础功能")
 
     NewCheck("自动修理装备", "autoRepair")
+    NewActionRow("立即修理全部装备（需先打开商人）", "立即修理", function()
+        ns.RepairAllItems(true)
+    end)
     NewCheck("自动出售灰色物品", "autoSell")
+    NewActionRow("立即出售灰色物品（需先打开商人）", "立即出售", function()
+        ns.SellJunkItems(true)
+    end)
     NewCheck("技能队列窗口（180ms）", "spellQueue")
 
     NewSection("显示")
@@ -142,7 +178,9 @@ local function BuildPanel()
     NewHint("反和谐 overrideArchive=0 自动写入、重启生效；图标还原请自行放入 Interface/ICONS/。")
     NewHint("帧数优化：/ah boost 1-3（轻度/标准/激进），on/off 开关，自动保存原画质可一键恢复。")
     NewHint("命令：/ah help  /rl 重载  /fs 窗口/全屏  /qg 交接  /ah boost 帧数  /ah ilvl 装等报告")
+    NewHint("卖灰/修理失败时：/ah debug 会显示接口、开关、商人界面与灰色物品数量。")
 
+    panel:SetHeight(y + 90)
     panel:SetScript("OnShow", ns.RefreshPanel)
 end
 

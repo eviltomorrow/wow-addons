@@ -1,7 +1,8 @@
 local _, ns = ...
 
 -- 12.x 起 C_Container.UseContainerItem 是受限接口（受保护/污染校验），
--- 逐件“右键使用”在商人处已不再可靠；官方改为一次性出售所有灰色物品。
+-- 逐件“右键使用”在商人处已不再可靠；官方改为一次性出售所有灰色物品：
+-- C_MerchantFrame.SellAllJunkItems()（商人界面“出售所有垃圾”按钮走的就是它）。
 local function CountJunkItems()
     if C_MerchantFrame and C_MerchantFrame.GetNumJunkItems then
         local ok, count = pcall(C_MerchantFrame.GetNumJunkItems)
@@ -23,7 +24,7 @@ local function CountJunkItems()
     return count
 end
 
--- 旧版客户端兼容路径（仅在缺少 C_MerchantFrame.SellAllJunkItems 时使用）
+-- 仅在客户端没有新接口时才走的旧路径
 local function SellJunkItemsLegacy()
     for bag = 0, NUM_BAG_SLOTS do
         local numSlots = C_Container.GetContainerNumSlots(bag) or 0
@@ -51,20 +52,20 @@ function ns.SellJunkItems(announce)
 
     local sellAll = C_MerchantFrame and C_MerchantFrame.SellAllJunkItems
     if sellAll then
-        local ok = pcall(sellAll)
-        -- 旧客户端接口失效时才退回逐件出售，且必须在商人界面内
-        if not ok and IsMerchantOpen() then
-            SellJunkItemsLegacy()
+        local ok, err = pcall(sellAll)
+        if not ok and announce then
+            ns.Print("调用出售接口失败：" .. tostring(err))
         end
     elseif IsMerchantOpen() then
+        -- 接口不存在时才逐件出售；不能因为报错就退回旧接口，避免污染商人界面
         SellJunkItemsLegacy()
     end
 
     if announce then
         if count > 0 then
-            ns.Print(string.format("正在出售 %d 件灰色物品", count))
+            ns.Print(string.format("已请求出售 %d 件灰色物品", count))
         else
-            ns.Print("背包里没有灰色物品")
+            ns.Print("没有发现灰色物品（或商人数据尚未就绪）")
         end
     end
 
@@ -94,6 +95,21 @@ function ns.RepairAllItems(announce)
     return ok
 end
 
+-- 自动卖灰。商人面板刚弹出时商人数据可能还没就绪（“出售所有垃圾”按钮此时还是灰的），
+-- 所以打开后先立刻试一次，再延迟补两次；卖过之后再调用是无害的空操作。
+local function AutoSellTick(verbose)
+    if not ns.db or not ns.db.autoSell then
+        return
+    end
+    local count = CountJunkItems()
+    ns.SellJunkItems(false)
+    if count > 0 then
+        ns.Print(string.format("自动出售：%d 件灰色物品", count))
+    elseif verbose then
+        ns.Print("自动出售：没有发现灰色物品")
+    end
+end
+
 local frame = CreateFrame("Frame")
 frame:RegisterEvent("MERCHANT_SHOW")
 frame:SetScript("OnEvent", function(_, event)
@@ -104,6 +120,8 @@ frame:SetScript("OnEvent", function(_, event)
         ns.RepairAllItems(false)
     end
     if ns.db.autoSell then
-        ns.SellJunkItems(false)
+        AutoSellTick(true)
+        C_Timer.After(0.25, function() AutoSellTick(false) end)
+        C_Timer.After(1.2, function() AutoSellTick(false) end)
     end
 end)
