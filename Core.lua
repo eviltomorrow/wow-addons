@@ -1,6 +1,6 @@
 local _, ns = ...
 
-ns.VERSION = "1.1.1"
+ns.VERSION = "1.1.2"
 
 local function MergeDefaults(defaults, target)
     for k, v in pairs(defaults) do
@@ -161,6 +161,22 @@ function ns.PrintDebug()
     local open = MerchantFrame ~= nil and MerchantFrame:IsShown()
     ns.Print(string.format("商人界面：%s｜灰色物品：%s 件｜IsSellAllJunkEnabled：%s",
         open and "|cff00ff00已打开|r" or "未打开", junk, enabled))
+
+    if type(ns.GetJunkReport) == "function" then
+        local ok, lines = pcall(ns.GetJunkReport, 8)
+        if ok and lines then
+            local blocked = 0
+            for _, line in ipairs(lines) do
+                ns.Print("  " .. line)
+                if line:find("拒收", 1, true) then
+                    blocked = blocked + 1
+                end
+            end
+            if blocked > 0 then
+                ns.Print("|cffff5555上面标红的物品商人不收，“出售所有垃圾”会被它们卡住，请手动卖掉或摧毁后再用一键出售。|r")
+            end
+        end
+    end
 end
 
 local login = CreateFrame("Frame")
