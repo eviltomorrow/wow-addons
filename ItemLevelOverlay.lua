@@ -401,7 +401,7 @@ end
 
 function StopTicker()
     if ticker then
-        C_Timer.CancelTimer(ticker)
+        ticker:Cancel()
         ticker = nil
     end
 end

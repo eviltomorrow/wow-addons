@@ -1,7 +1,13 @@
 local _, ns = ...
 
 local function SetOrOff(key, arg)
-    ns.SetToggle(key, arg == "on")
+    if arg == "on" then
+        ns.SetToggle(key, true)
+    elseif arg == "off" then
+        ns.SetToggle(key, false)
+    else
+        ns.SetToggle(key, not ns.db[key])
+    end
 end
 
 local function Toggle3Way(key, arg)
@@ -17,7 +23,8 @@ end
 local COMMANDS = {
     help = function()
         ns.Print("/ah help 帮助 /ah panel 设置面板 /ah check 反和谐检测 /ah tune CVar优化 /ah reset 恢复默认")
-        ns.Print("/ah repair|sell|spellqueue|harmony|combat on|off 开关对应功能 | /ah fps 开关 FPS/耐久面板")
+        ns.Print("/ah repair|sell|spellqueue|harmony|combat on|off 开关对应功能（不写 on|off 则切换）")
+        ns.Print("/ah repair now 立即修理 | /ah sell now 立即出售灰色物品 | /ah fps 开关 FPS/耐久面板")
         ns.Print("/ah ring 开关耐久光环 | /ah boost [1-3|on|off] 帧数优化档位")
         ns.Print("/ah sharp on|off 画面锐利 | /ah fx on|off 技能特效增强")
         ns.Print("/ah ilvl 装等报告（背包装备清单） | /ah ilvl on|off 装备等级显示开关")
@@ -29,15 +36,31 @@ local COMMANDS = {
         ns.PrintHarmonyStatus()
     end,
     tune = function()
-        ns.ApplyTune()
-        ns.Print("CVar 优化已应用")
+        local failed = ns.ApplyTune()
+        if failed and #failed > 0 then
+            ns.Print("CVar 优化已应用，但以下项被客户端拒绝：" .. table.concat(failed, ", "))
+        else
+            ns.Print("CVar 优化已应用")
+        end
     end,
     reset = function()
         ns.ResetDB()
         ns.Print("设置已恢复默认")
     end,
-    repair = function(arg) SetOrOff("autoRepair", arg) end,
-    sell = function(arg) SetOrOff("autoSell", arg) end,
+    repair = function(arg)
+        if arg == "now" then
+            ns.RepairAllItems(true)
+        else
+            SetOrOff("autoRepair", arg)
+        end
+    end,
+    sell = function(arg)
+        if arg == "now" then
+            ns.SellJunkItems(true)
+        else
+            SetOrOff("autoSell", arg)
+        end
+    end,
     spellqueue = function(arg) SetOrOff("spellQueue", arg) end,
     combat = function(arg) SetOrOff("combatIcon", arg) end,
     fps = function(arg) Toggle3Way("showStatus", arg) end,

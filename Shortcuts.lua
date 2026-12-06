@@ -19,19 +19,22 @@ SlashCmdList["TURNIN"] = function()
         return
     end
     if QuestFrame and QuestFrame:IsShown() then
+        -- 交任务（奖励选择面板）
         local complete = QuestFrameCompleteQuestButton
         if complete and complete:IsVisible() then
             complete:Click()
             return
         end
+        -- 任务进度面板的“继续/完成”（12.x 起原名 QuestFrameProgressButton 已被移除）
+        local progress = QuestFrameCompleteButton
+        if progress and progress:IsVisible() then
+            progress:Click()
+            return
+        end
+        -- 接任务
         local accept = QuestFrameAcceptButton
         if accept and accept:IsVisible() then
             accept:Click()
-            return
-        end
-        local progress = QuestFrameProgressButton
-        if progress and progress:IsVisible() then
-            progress:Click()
             return
         end
     end

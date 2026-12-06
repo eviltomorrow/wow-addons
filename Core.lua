@@ -26,7 +26,7 @@ ns.defaults = {
 }
 
 ns.TOGGLES = {
-    harmony = { label = "模型/特效反和谐", cvar = "overrideArchive", cvarValue = "0", onlyCN = true },
+    harmony = { label = "模型/特效反和谐", cvar = "overrideArchive", cvarValue = "0", onlyCN = true, warnOnFailure = true },
     autoRepair = { label = "自动修理" },
     autoSell = { label = "自动出售灰色物品" },
     showStatus = { label = "FPS/耐久面板", apply = function(on) ns.SetStatusVisible(on) end },
@@ -53,7 +53,11 @@ function ns.ApplyToggle(key)
         return
     end
     if spec.cvar and ns.db[key] then
-        pcall(C_CVar.SetCVar, spec.cvar, spec.cvarValue)
+        -- 12.x 的 SetCVar 在 CVar 只读/受保护/不存在时不会报错，而是返回 nil 或 false
+        local ok, success = pcall(C_CVar.SetCVar, spec.cvar, spec.cvarValue)
+        if spec.warnOnFailure and (not ok or success ~= true) then
+            ns.Print(string.format("|cffff5555警告|r：CVar %s 写入被客户端拒绝，请手动改 WTF/Config.wtf", spec.cvar))
+        end
     end
     if spec.apply then
         spec.apply(ns.db[key])
@@ -92,10 +96,16 @@ function ns.ResetDB()
     end
 end
 
+-- 返回写入失败的 CVar 列表（客户端不接受的名字/值）
 function ns.ApplyTune()
+    local failed = {}
     for name, value in pairs(ns.TUNE_CVARS) do
-        pcall(C_CVar.SetCVar, name, value)
+        local ok, success = pcall(C_CVar.SetCVar, name, value)
+        if not ok or success ~= true then
+            failed[#failed + 1] = name
+        end
     end
+    return failed
 end
 
 function ns.Print(...)

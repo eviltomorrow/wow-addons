@@ -1,11 +1,11 @@
 # AntiHarmony（反和谐·基础工具）
 
-面向《魔兽世界》正式服 **12.1.0（Curse of Ula'tek，TOC `120100`，2026-08-27 上线）** 的初始化插件。定位是"地基"插件：反和谐相关能力 + 一批常用基础功能 + 12.1 API 现状整理。
+面向《魔兽世界》正式服 **12.1.7（TOC `120107`）** 的初始化插件。定位是"地基"插件：反和谐相关能力 + 一批常用基础功能 + 12.1 API 现状整理。
 
 ## 目录结构
 
 ```
-AntiHarmony.toc      TOC 元数据（Interface 120100，SavedVariables 声明）
+AntiHarmony.toc      TOC 元数据（Interface 120107，SavedVariables 声明）
 Core.lua             命名空间、默认值、开关注册表（TOGGLES）、CVar 预设、通用工具
 Harmony.lua          反和谐检测（overrideArchive）
 AutoActions.lua      自动修理 / 自动卖灰
@@ -76,8 +76,9 @@ Shortcuts.lua        快捷命令（/rl /fs /qg）
 
 - 监听 `MERCHANT_SHOW`：打开任何商人界面时立即执行。
 - **修理**：`CanMerchantRepair()` 为真时调用 `RepairAllItems(CanGuildBankRepair())`，优先扣公会修理资金。
-- **卖灰**：遍历 0～4 号背包，品质为 `Enum.ItemQuality.Poor` 且未锁定的物品用 `C_Container.UseContainerItem` 出售。
+- **卖灰**：调用暴雪官方的 `C_MerchantFrame.SellAllJunkItems()`（与商人界面"出售所有垃圾"按钮同一条路径），一次卖掉所有灰色物品；仅在客户端缺少该接口时，才退回旧的逐件 `C_Container.UseContainerItem` 逻辑。
 - 两者独立开关，互不影响；仅在商人界面触发，不 hook 任何暴雪框架。
+- 调试：商人界面开着时，`/ah sell now` 立即卖灰、`/ah repair now` 立即修理（会打印结果）。
 
 ### 技能队列窗口
 
@@ -216,8 +217,8 @@ lootUnderMouse = 1                  鼠标指向拾取
 | 命令 | 对应开关 |
 | --- | --- |
 | `/ah harmony on\|off` | 模型/特效反和谐（仅国服） |
-| `/ah repair on\|off` | 自动修理 |
-| `/ah sell on\|off` | 自动出售灰色物品 |
+| `/ah repair on\|off` | 自动修理（`/ah repair now` 立即修理） |
+| `/ah sell on\|off` | 自动出售灰色物品（`/ah sell now` 立即卖灰） |
 | `/ah spellqueue on\|off` | 技能队列 180ms |
 | `/ah combat on\|off` | 战斗状态图标 |
 
@@ -314,7 +315,7 @@ lootUnderMouse = 1                  鼠标指向拾取
 
 ### 自动行为的影响与边界
 
-- **自动修理 / 自动卖灰**：仅在 `MERCHANT_SHOW` 触发；卖灰遍历玩家背包，按品质为"普通"判定、跳过被锁定物品；修理优先公会资金。
+- **自动修理 / 自动卖灰**：仅在 `MERCHANT_SHOW` 触发；卖灰走官方 `C_MerchantFrame.SellAllJunkItems()`，由引擎判定并出售灰色物品；修理优先公会资金。
 - **战斗状态图标**：仅监听进/出战斗事件显示贴图动画，**不读取任何战斗数据、不影响战斗行为**，纯表现层。
 
 ### 数据与文件
@@ -337,7 +338,7 @@ lootUnderMouse = 1                  鼠标指向拾取
 - 新开关：在 `Core.lua` 的 `ns.defaults.char` 加默认值字段，并在 `ns.TOGGLES` 注册 `{ label, cvar, cvarValue, apply }`——侧效应会自动统一到设置面板、`/ah` 命令与进游戏应用三处。
 - 遵守 12.1 安全模型：不要在战斗/大秘境中读取光环、单位身份、冷却等秘密数据；自定义光环展示请迁移到 AuraContainer。
 
-## 12.1.0 API 现状整理
+## 12.1 API 现状整理（已核对 12.1.7 / TOC 120107）
 
 ### 版本与安全模型背景
 
@@ -392,7 +393,7 @@ lootUnderMouse = 1                  鼠标指向拾取
 - CVar：`C_CVar.GetCVar / SetCVar`
 - 设置面板：`Settings.RegisterCanvasLayoutCategory / RegisterAddOnCategory / OpenToCategory`
 - 交互：点击系统任务按钮（不依赖已移除的 `CanAcceptQuest/CanCompleteQuest`）
-- 商人：`CanMerchantRepair / RepairAllItems / CanGuildBankRepair / C_Container.GetContainerNumSlots / C_Container.GetContainerItemInfo / C_Container.UseContainerItem`
+- 商人：`C_MerchantFrame.SellAllJunkItems / GetNumJunkItems / CanMerchantRepair / RepairAllItems / CanGuildBankRepair / C_Container.GetContainerNumSlots / C_Container.GetContainerItemInfo`（`C_Container.UseContainerItem` 自 12.x 起受限，仅作旧客户端回退）
 - 装备等级：`GetAverageItemLevel / C_Item.GetCurrentItemLevel / C_Item.GetItemInfoInstant / C_Item.GetItemQualityColor / C_Item.RequestLoadItemData / GetInventoryItemLink / C_Container.GetContainerItemLink`，事件 `PLAYER_EQUIPMENT_CHANGED / UNIT_INVENTORY_CHANGED / BAG_UPDATE_DELAYED / ITEM_DATA_LOAD_RESULT`
 - 径向遮罩：`TextureBase:SetRadialProgressBar*`（12.1 新增，用于耐久光环）
 - 专精：`C_SpecializationInfo.GetSpecialization / GetSpecializationInfo`（全局别名自 11.2 起废弃，仍可作回退）

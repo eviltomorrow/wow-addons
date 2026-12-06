@@ -125,7 +125,7 @@ local function UpdateMonitor()
             monitor = C_Timer.NewTicker(UPDATE_INTERVAL, MonitorTick)
         end
     elseif monitor then
-        C_Timer.CancelTimer(monitor)
+        monitor:Cancel()
         monitor = nil
     end
 end
