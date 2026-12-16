@@ -1,6 +1,6 @@
 local _, ns = ...
 
-ns.VERSION = "1.1.2"
+ns.VERSION = "1.1.3"
 
 local function MergeDefaults(defaults, target)
     for k, v in pairs(defaults) do
@@ -58,7 +58,11 @@ function ns.ApplyToggle(key)
         -- 12.x 的 SetCVar 在 CVar 只读/受保护/不存在时不会报错，而是返回 nil 或 false
         local ok, success = pcall(C_CVar.SetCVar, spec.cvar, spec.cvarValue)
         if spec.warnOnFailure and (not ok or success ~= true) then
-            ns.Print(string.format("|cffff5555警告|r：CVar %s 写入被客户端拒绝，请手动改 WTF/Config.wtf", spec.cvar))
+            if spec.cvar == "overrideArchive" and ns.GetHarmonyState() == "unavailable" then
+                ns.Print("|cffff5555警告|r：当前客户端已移除/不提供 overrideArchive（12.2.0 起），CVar 反和谐未生效")
+            else
+                ns.Print(string.format("|cffff5555警告|r：CVar %s 写入被客户端拒绝（可能只读/受保护/已移除），该开关未生效", spec.cvar))
+            end
         end
     end
     if spec.apply then

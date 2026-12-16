@@ -63,7 +63,8 @@ Shortcuts.lua        快捷命令（/rl /fs /qg）
 - 仅国服客户端（`zhCN`）生效；其它语言自动跳过。
 - 开启后写入 `overrideArchive=0` 并持久化到 `WTF/Config.wtf`，**重启游戏后当前会话生效**。
 - 默认**关闭**，避免国服拉取器每次启动因该值触发"重新应用设置"读条。
-- `/ah check` 可查看当前状态（已开启 / 未开启 / 非国服 / 未知）。
+- `/ah check` 可查看当前状态（已开启 / 未开启 / 不可用 / 非国服 / 未知）。若显示“不可用”，说明客户端已移除/不提供该 CVar（见下）。
+- **12.2.0 变更（PTR，build 71330 起）**：`overrideArchive` 已从客户端 CVar 列表中移除（`C_Console`/`C_CVar`/`C_Locale` API 本身无变化，也没有新增替代 CVar/API）。届时 `C_CVar.SetCVar("overrideArchive","0")` 会被拒绝，插件会提示“当前客户端已移除/不提供 overrideArchive”，手动改 `Config.wtf` 也不会生效；12.1.7 及之前仍可正常使用。
 - 图标还原不属本插件：自行把未和谐图标放入 `_retail_/Interface/ICONS/` 后重启即可。
 
 **启动器重置 `Config.wtf`（已知边界）**
@@ -74,7 +75,7 @@ Shortcuts.lua        快捷命令（/rl /fs /qg）
 
 ### 自动修理 / 自动卖灰
 
-- 监听 `MERCHANT_SHOW`：打开任何商人界面时立即执行；之后 0.25s / 1.2s 再补两次（商人数据刚打开时可能还没就绪），已卖光时是无害空操作。
+- 监听 `MERCHANT_SHOW`：打开任何商人界面时立即执行；若商人数据尚未就绪（没发现灰色物品），之后 0.25s / 1.2s 再补两次。发现灰色物品后只请求一次出售并打印一次数量，后续重试自动停止；商人中途关闭则跳过所有延迟回调，不调用任何商人接口。
 - 手动测试：面板里的「立即出售 / 立即修理」按钮，或 `/ah sell now`、`/ah repair now`（会打印数量与失败原因）。
 - **修理**：`CanMerchantRepair()` 为真时调用 `RepairAllItems(CanGuildBankRepair())`，优先扣公会修理资金。
 - **卖灰**：优先调用暴雪官方的 `C_MerchantFrame.SellAllJunkItems()`（与商人界面"出售所有垃圾"按钮同一条路径），一次卖掉所有灰色物品。
@@ -308,7 +309,7 @@ lootUnderMouse = 1                  鼠标指向拾取
 
 | CVar | 值 | 生效时机 | 影响 |
 | --- | --- | --- | --- |
-| `overrideArchive` | 0 | 进游戏（开关开启时） | 加载未和谐模型/特效，**重启游戏后当前会话生效** |
+| `overrideArchive` | 0 | 进游戏（开关开启时） | 加载未和谐模型/特效，**重启游戏后当前会话生效**；12.2.0 起客户端已移除该 CVar |
 | `SpellQueueWindow` | 180 | 进游戏（开关开启时） | 技能预输入队列由默认 400ms 缩短为 180ms |
 | `cameraDistanceMaxZoomFactor` | 2.6 | `/ah tune` | 放大视野上限 |
 | `lootUnderMouse` | 1 | `/ah tune` | 鼠标指向拾取 |

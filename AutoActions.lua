@@ -99,14 +99,16 @@ local function SellJunkItemsLegacy()
     end
 end
 
--- 返回出售前的灰色物品数量
-function ns.SellJunkItems(announce)
-    if announce and not IsMerchantOpen() then
-        ns.Print("没有打开商人界面，无法出售")
+-- 返回出售前的灰色物品数量（knownCount 用于避免重复统计）
+function ns.SellJunkItems(announce, knownCount)
+    if not IsMerchantOpen() then
+        if announce then
+            ns.Print("没有打开商人界面，无法出售")
+        end
         return 0
     end
 
-    local count = CountJunkItems()
+    local count = knownCount or CountJunkItems()
     local sellAll = C_MerchantFrame and C_MerchantFrame.SellAllJunkItems
 
     if sellAll then
@@ -117,7 +119,7 @@ function ns.SellJunkItems(announce)
         -- 一键出售可能被拒收物品卡住，稍后补卖能卖的部分
         C_Timer.After(0.4, SweepRemainingJunk)
         C_Timer.After(1.5, SweepRemainingJunk)
-    elseif IsMerchantOpen() then
+    else
         -- 接口不存在时才退回旧方式；不能因为报错就退回，避免无谓的界面污染
         SellJunkItemsLegacy()
     end
@@ -222,18 +224,25 @@ local function HookMerchantSellAllButton()
     end)
 end
 
-local function AutoSellTick(verbose)
-    if not ns.db or not ns.db.autoSell then
-        return
+local autoSellToken = 0
+
+-- announceNoJunk 只在最后一次重试时为真：商人数据未就绪时先不打印“没有发现灰色物品”
+local function AutoSellTick(announceNoJunk)
+    if not ns.db or not ns.db.autoSell or not IsMerchantOpen() then
+        return true
     end
 
     local count = CountJunkItems()
-    ns.SellJunkItems(false)
     if count > 0 then
+        ns.SellJunkItems(false, count)
         ns.Print(string.format("自动出售：%d 件灰色物品", count))
-    elseif verbose then
-        ns.Print("自动出售：没有发现灰色物品")
+        return true
     end
+    if announceNoJunk then
+        ns.Print("自动出售：没有发现灰色物品")
+        return true
+    end
+    return false
 end
 
 local frame = CreateFrame("Frame")
@@ -250,9 +259,25 @@ frame:SetScript("OnEvent", function(_, event)
     end
 
     if ns.db.autoSell then
-        -- 商人数据刚打开时可能还没就绪，隔一会儿再补两次
-        AutoSellTick(true)
-        C_Timer.After(0.25, function() AutoSellTick(false) end)
-        C_Timer.After(1.2, function() AutoSellTick(false) end)
+        -- 商人数据刚打开时可能还没就绪：先立即尝试，0.25s / 1.2s 再补两次；
+        -- 一旦某次发现并请求出售，后续重试即停止，避免重复调用 SellAllJunkItems
+        autoSellToken = autoSellToken + 1
+        local token = autoSellToken
+        local function Tick(announceNoJunk)
+            if token ~= autoSellToken then
+                return true
+            end
+            return AutoSellTick(announceNoJunk)
+        end
+        if not Tick(false) then
+            C_Timer.After(0.25, function()
+                if not Tick(false) then
+                    C_Timer.After(0.95, function()
+                        -- 仍未发现时，由最后一次重试给出“没有发现灰色物品”
+                        Tick(true)
+                    end)
+                end
+            end)
+        end
     end
 end)
