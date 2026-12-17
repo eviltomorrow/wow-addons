@@ -1,6 +1,6 @@
 local _, ns = ...
 
-ns.VERSION = "1.1.3"
+ns.VERSION = "1.1.4"
 
 local function MergeDefaults(defaults, target)
     for k, v in pairs(defaults) do

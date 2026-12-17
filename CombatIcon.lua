@@ -40,7 +40,8 @@ local SPEC_IMAGES = {
     [104] = { style = "converge", main = "xiong3", frames = { "xiongzd1", "xiongzd2" } },
     [105] = { style = "converge", main = "shuren2", frames = { "shurenzd1", "shurenzd2", "shurenzd3" } },
     [577] = { style = "swell", main = "haojie", frames = { "haojiezd1", "haojiezd2", "haojiezd3" } },
-    [581] = { style = "static", main = "fuchouzhidun" },
+    -- 复仇DH：原 fuchouzhidun 图标过小不明显，复用浩劫的图标与动画
+    [581] = { style = "swell", main = "haojie", frames = { "haojiezd1", "haojiezd2", "haojiezd3" } },
     [265] = { style = "spark", main = "tongku", frames = { "tongkuzd1", "tongkuzd2", "tongkuzd3" } },
     [266] = { style = "spark", main = "emo", frames = { "emozd1", "emozd2", "emozd3" } },
     [267] = { style = "spark", main = "huimie", frames = { "huimiezd1", "huimiezd2", "huimiezd3", "huimiezd4" } },
@@ -102,6 +103,13 @@ local function PlayBurst(m)
         specID = select(1, GetSpecializationInfo(spec))
     end
     local data = SPEC_IMAGES[specID]
+    if not data then
+        -- 兜底：恶魔猎手遇到未收录的专精（含未来新专精）时复用浩劫图标
+        local _, class = UnitClass("player")
+        if class == "DEMONHUNTER" then
+            data = SPEC_IMAGES[577]
+        end
+    end
     if not data then
         return
     end
